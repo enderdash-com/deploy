@@ -2,3 +2,7 @@
 !/.idea/
 /.idea/*
 !/.idea/icon.svg
+
+# Local agent configuration
+.env
+enderdash-agent.env

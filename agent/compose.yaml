@@ -1,6 +1,6 @@
 services:
   enderdash-agent:
-    image: ghcr.io/enderdash-com/enderdash-agent:latest
+    image: ghcr.io/enderdash-com/enderdash-agent:${ENDERDASH_AGENT_VERSION:-latest}
     container_name: enderdash-agent
     restart: unless-stopped
     environment:

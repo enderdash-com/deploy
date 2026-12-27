@@ -15,7 +15,6 @@ Keep each change focused. Avoid unrelated formatting and dependency updates.
 Install the tools for the deployment path you change: Docker Compose, Podman, or kubectl/Kustomize.
 
 Run the commands below from the repository root unless a command names another directory.
-On Windows, use `gradlew.bat` in place of `./gradlew` for Gradle commands.
 
 ## Repository layout
 
@@ -26,12 +25,10 @@ On Windows, use `gradlew.bat` in place of `./gradlew` for Gradle commands.
 ## Verify your change
 
 ```bash
-ENDERDASH_AGENT_KEY=validation-placeholder docker compose -f agent/compose.yaml config --quiet
-kubectl kustomize agent/kustomize/base > /tmp/enderdash-base.yaml
-kubectl kustomize agent/kustomize/readonly > /tmp/enderdash-readonly.yaml
+bash scripts/check-deploy.sh
 ```
 
-These commands render configuration without starting services or applying cluster changes. Validate changed Quadlet units with the generator installed by your Podman version. For behavior changes, use a disposable host or cluster. Verify the read-only overlay separately. Document mounts, sockets, privileges, persistence, and supported upgrade behavior. Never commit an agent key or a rendered manifest containing one.
+The check requires Bash, Docker Compose, kubectl, and yq v4. It renders floating, pinned, and rollback images and both Kustomize variants without starting services or applying cluster changes. Use `bash scripts/check-deploy.sh ../helm-charts/examples/agent.yaml` to compare the pinned image with an adjacent chart checkout. Validate changed Quadlet units with the generator installed by your Podman version. For behavior changes, use a disposable host or cluster. Verify the read-only overlay separately. Document mounts, sockets, privileges, persistence, and supported upgrade behavior. Never commit an agent key or a rendered manifest containing one.
 
 Run the relevant checks before review. State the command and result in the pull request.
 If a check cannot run, explain the missing dependency or service. Do not claim it passed.

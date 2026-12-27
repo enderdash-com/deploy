@@ -7,25 +7,47 @@ Replace `<agentKey>` in the examples with that value.
 
 ## Docker Compose
 
-To run the agent with Docker Compose:
+The Compose file mounts the Docker socket. Only use it on a host where the agent may manage Docker.
+
+For a new install, download the Compose file into an empty directory. Keep the key in a private `.env` file. This example uses the [2.1.23 agent](https://github.com/enderdash-com/Enderdash/releases/tag/v2.1.23). Omit `ENDERDASH_AGENT_VERSION` to follow `latest`.
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/enderdash-com/deploy/main/agent/compose.yaml
+umask 077
 cat > .env <<'EOF'
 ENDERDASH_AGENT_KEY=<agentKey>
+ENDERDASH_AGENT_VERSION=2.1.23
 EOF
-docker compose up -d
 ```
 
-To check the container:
+Replace the placeholder before starting the agent. Check the image without printing the key.
 
 ```bash
+docker compose config --images
+docker compose up -d
 docker compose ps
 ```
 
+### Upgrade and roll back
+
+Record the current image tag and back up the `enderdash-agent-data` volume before changing versions. Keep the same Compose directory and project name so the agent finds its existing data. The entrypoint creates the initial configuration only when the file is absent.
+
+For example, to upgrade from 2.1.22, change `ENDERDASH_AGENT_VERSION` in `.env` to `2.1.23`. Check for an exported variable in your shell if the selected tag differs. Run these commands.
+
+```bash
+docker compose config --images
+docker compose pull enderdash-agent
+docker compose up -d enderdash-agent
+docker compose ps
+```
+
+Confirm **Online** in Enderdash and verify fresh data from the intended host. To roll back, restore the previous tag in `.env` and repeat the same commands. Keep the data volume. For incompatible data changes, stop the agent and restore the matching backup before restarting.
+
+The [Helm example](https://github.com/enderdash-com/helm-charts/blob/main/examples/agent.yaml) uses the same agent version.
+
 ## Podman Quadlet
 
-To run the agent as a rootless Podman systemd user service:
+To run the agent as a rootless Podman systemd user service, create the units and restrict access to the environment file.
 
 ```bash
 mkdir -p ~/.config/containers/systemd
@@ -34,6 +56,7 @@ curl -fsSL https://raw.githubusercontent.com/enderdash-com/deploy/main/agent/qua
 curl -fsSL https://raw.githubusercontent.com/enderdash-com/deploy/main/agent/quadlet/enderdash-agent-data.volume \
   -o ~/.config/containers/systemd/enderdash-agent-data.volume
 
+umask 077
 cat > ~/.config/containers/systemd/enderdash-agent.env <<'EOF'
 ENDERDASH_AGENT_KEY=<agentKey>
 EOF
@@ -71,7 +94,7 @@ can manage workloads, exec sessions, port-forwards, debug containers, and YAML
 apply or delete operations.
 
 Install the read-only overlay instead when you want to restrict Enderdash to
-inventory and log access:
+inventory and log access. This includes cluster-wide read access to Secrets.
 
 ```bash
 kubectl apply -k 'https://github.com/enderdash-com/deploy//agent/kustomize/readonly?ref=main'
@@ -85,16 +108,7 @@ kubectl -n enderdash get pods -l app.kubernetes.io/name=enderdash-agent
 
 ## Helm
 
-The Helm chart is published from the
-[`enderdash-com/helm-charts`](https://github.com/enderdash-com/helm-charts)
-repository.
-
-```bash
-helm repo add enderdash https://charts.enderdash.com
-helm repo update
-helm install enderdash-agent enderdash/enderdash-agent \
-  --namespace enderdash
-```
+See the [Helm guide](https://github.com/enderdash-com/helm-charts#choose-a-deployment) for supported installation paths, permissions and rollback. Use either Helm or Kustomize for an installation. Both manage resources with the same names.
 
 ## Contributing and support
 
